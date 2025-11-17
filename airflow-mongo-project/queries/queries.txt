@@ -1,0 +1,75 @@
+--1--
+
+[
+  {
+    "$group": {
+      "_id": "$content",
+      "count": { "$sum": 1 }
+    }
+  },
+  {
+    "$sort": { "count": -1 }
+  },
+  {
+    "$limit": 5
+  }
+]
+
+--2--
+
+[
+  {
+    "$match": {
+      "$expr": {
+        "$lt": [
+          {
+            "$strLenCP": {
+              "$ifNull": [
+                { "$toString": "$content" },
+                ""
+              ]
+            }
+          },
+          5
+        ]
+      }
+    }
+  }
+]
+
+--3--
+
+[
+  {
+    "$addFields": {
+      "numeric_score": {
+        "$convert": {
+          "input": "$score",
+          "to": "double",
+          "onError": null,
+          "onNull": null
+        }
+      }
+    }
+  },
+  {
+    "$match": {
+      "numeric_score": { "$ne": null }
+    }
+  },
+  {
+    "$group": {
+      "_id": {
+        "$dateTrunc": {
+          "date": "$at",
+          "unit": "day"
+        }
+      },
+      "average_rating": { "$avg": "$numeric_score" }
+    }
+  },
+  {
+    "$sort": { "_id": 1 }
+  }
+]
+
